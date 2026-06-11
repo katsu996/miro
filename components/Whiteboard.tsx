@@ -653,8 +653,17 @@ export default function Whiteboard({ boardId }: { boardId: string }) {
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button === 2) return;
+    // The svg suppresses native focus changes (onMouseDown preventDefault),
+    // so explicitly commit any in-progress text edit when the canvas is hit.
+    if (editingId && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     const svg = svgRef.current!;
-    svg.setPointerCapture(e.pointerId);
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {
+      // The pointer may already be released (e.g. very short taps).
+    }
     const sp = screenPoint(e);
     pointersRef.current.set(e.pointerId, sp);
 
@@ -1174,6 +1183,13 @@ export default function Whiteboard({ boardId }: { boardId: string }) {
         onPointerCancel={onPointerUp}
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => e.preventDefault()}
+        onMouseDown={(e) => {
+          // Keep the browser from stealing focus from a freshly mounted
+          // editing textarea (native mousedown would focus <body>).
+          if (!(e.target as Element).closest("textarea, input")) {
+            e.preventDefault();
+          }
+        }}
       >
         <defs>
           <pattern
