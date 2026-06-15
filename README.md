@@ -46,7 +46,7 @@ npm install
 npm run dev
 ```
 
-http://localhost:3000 を開きます。
+<http://localhost:3000> を開きます。
 
 ## ビルド
 
